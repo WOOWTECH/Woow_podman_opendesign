@@ -11,6 +11,7 @@
   what `install.sh` would refuse: an origin list without `http://127.0.0.1:<port>` or with a path, and an Agent
   Connect origin that is not `https://<host>[:port]` in lower case. AI provider keys stay on the Models page.
   `install.sh` records the checkout in `~/.config/open-design/package-dir` (mode 0600) so the page finds it.
+- Settings engine 2.0.2 (byte-identical to Woow_cockpit `app-settings/`, SHA-256 pinned by the tests): numbers beyond 2^53 are refused instead of failing the settings page; a podman failure shows a secret as unknown (`secret-unknown`) instead of not set, and clearing it is refused; apply checks the whole request and every env file it rewrites before the first secret is written, and a later failure says exactly what was stored (`partial`), which 重新套用 then applies; 重新套用 asks the run's confirmations again (`{"confirm": true}`). The tests' fake podman answers a missing secret with podman's own "no such secret" message.
 - **Turning Paseo on or off alone restarts the daemon.** The launcher decides at container start whether to run
   the Paseo bridge, but the env-file hash leaves the `WOOW_*` knobs out, so a run that changed only
   `WOOW_OD_PASEO` restarted nginx and not the daemon: turned on, the bridge did not start (and `tests/smoke.sh`
