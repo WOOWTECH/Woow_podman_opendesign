@@ -64,6 +64,12 @@ if [[ $QL_ENV_CREATED == 1 && $accept == 0 && ${#sets[@]} == 0 ]]; then
   exit 0
 fi
 ((${#sets[@]} == 0 || sets_applied)) || app_apply_sets "${sets[@]}"
+# The Cockpit settings page (Tools > Applications > OpenDesign > Settings) finds this checkout here and runs
+# scripts/settings.py as this account (Woow_cockpit app-settings/README.md): one absolute path, mode 0600.
+if [[ $dry != 1 ]] && ! (umask 077 && printf '%s\n' "$REPO" >"${ENV_FILE%/*}/package-dir.tmp" \
+  && mv -f "${ENV_FILE%/*}/package-dir.tmp" "${ENV_FILE%/*}/package-dir"); then
+  ql_warn "could not record this checkout in ${ENV_FILE%/*}/package-dir; the Cockpit settings page will not find it"
+fi
 app_env_load
 app_env_overlay "${sets[@]}"
 app_refuse_env_secrets
@@ -129,6 +135,10 @@ fi
 changed=$(ql_install_files "$WORK/out" "$APP" --prune)
 [[ -z $changed ]] || ql_info "changed: $(tr '\n' ' ' <<<"$changed")"
 grep -qE '^config/(nginx\.conf|nginx-auth\.conf|nginx-paseo\.conf|od-export-bridge\.js)$' <<<"$changed" && restart_nginx=1
+# The daemon's launcher starts the Paseo bridge only when it reads WOOW_OD_PASEO=on at container start, and the
+# env-file hash below leaves the WOOW_* knobs out: turning Paseo on or off changes this include, so the daemon
+# restarts with it (otherwise the bridge would not start, or would keep running after Paseo was turned off).
+grep -qxF config/nginx-paseo.conf <<<"$changed" && restart_daemon=1
 app_env_changed && restart_daemon=1
 if [[ $dry == 1 ]]; then
   ((restart_daemon)) && ql_info "[dry-run] would restart open-design.service (settings or token changed)"

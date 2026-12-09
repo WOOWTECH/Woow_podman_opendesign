@@ -76,6 +76,14 @@ podman secret inspect --showsecret --format '{{.SecretData}}' open-design-api-to
 編輯 `~/.config/open-design/open-design.env`，再執行一次 `scripts/install.sh`。env 檔不是單元，因此安裝程式
 會記錄它的雜湊，檔案有變時才重啟 daemon。
 
+裝有 WOOWTECH Cockpit 的主機，也可以在 **工具 → 應用軟體 → OpenDesign → 設定** 修改 Agent Connect
+（`WOOW_OD_PASEO`、`OPENDESIGN_PASEO_ORIGIN`）與允許的來源網址（`OD_ALLOWED_ORIGINS`）：頁面經由
+`scripts/settings.py` 執行共用的設定引擎（`scripts/lib/woow_app_settings.py`，與 Woow_cockpit `app-settings/`
+逐位元組相同），欄位定義在 `config/settings.json`。允許的來源網址存檔後只重新啟動 `open-design.service`；
+Agent Connect 的兩個項目會在背景重新執行 `scripts/install.sh`，同樣經過它的檢查，檢查不通過時變更不會生效，
+原因寫在頁面的套用紀錄。`install.sh` 會把這份 checkout 的路徑記在 `~/.config/open-design/package-dir`，頁面
+才找得到。AI 供應商金鑰仍在 Models 頁面設定。
+
 | 鍵 | 預設 | 說明 |
 |---|---|---|
 | `OD_ALLOWED_ORIGINS` | `http://127.0.0.1:7456,http://localhost:7456` | 所有會用來開啟 UI 的 `scheme://host:port`。缺少的來源會在資料路由回 `403 {"error":"Cross-origin requests are not allowed"}`，但 UI 仍會顯示。`install.sh` 會檢查格式，且缺少本機來源時拒絕繼續。 |
@@ -307,14 +315,17 @@ config/nginx.conf                  前端：gzip、快取、SSE、認證 include
 config/nginx-auth.{basic,off}.conf 安裝為 ~/.config/open-design/nginx-auth.conf
 config/od-export-bridge.js         注入 <head>，讓 UI 的 PDF 按鈕改打 headless 路由
 config/open-design.env.example     ~/.config/open-design/open-design.env 的範本
+config/settings.json               Cockpit 設定頁的欄位（應用設定協定 v2）
 scripts/                           install、upgrade、uninstall、backup、restore
+scripts/settings.py                Cockpit 設定頁的進入點；執行 scripts/lib/woow_app_settings.py
 scripts/migrate-legacy.sh          沿用執行中的 compose 部署；含 --rollback、--status
 scripts/legacy-helpers.sh          migrate-legacy.sh 專用的輔助函式（刻意不放進 common.sh，後者在四個
                                    倉庫之間的設定區塊以下是逐位元組相同的）
-scripts/lib/                       內嵌的 quadlet-lib（請勿修改；CI 會檢查其雜湊）
+scripts/lib/                       內嵌的 quadlet-lib 與設定引擎（請勿修改；CI 會檢查兩者的雜湊）
 tests/dryrun.sh                    產生單元 + Quadlet 4.9.3 dry-run + systemd-analyze verify（CI 與本機）
 tests/smoke.sh                     主機上的安裝後檢查
 tests/lint-repo.sh                 憑證掃描、VERSION 一致性、認證邊界不變條件（CI）
+tests/app-settings.sh              以拋棄式家目錄與替身 systemd 驗證設定頁協定（CI）
 tests/migrate-model.sh             釘住遷移行為：兩條回復路徑、依賴順序、讀取 host 網路堆疊、沿用證明
                                    （podman 與 systemctl 皆為測試替身）
 docs/plans/                        設計歷史（host 網路的 compose 佈局已被取代）

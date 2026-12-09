@@ -81,6 +81,14 @@ Re-running `install.sh` is safe: with nothing changed it restarts nothing.
 Edit `~/.config/open-design/open-design.env`, then run `scripts/install.sh` again. The env file is not
 a unit, so the installer tracks its hash and restarts the daemon when the file changed.
 
+On a host with the WOOWTECH Cockpit, **Tools → Applications → OpenDesign → Settings** changes Agent Connect
+(`WOOW_OD_PASEO`, `OPENDESIGN_PASEO_ORIGIN`) and the allowed origins (`OD_ALLOWED_ORIGINS`) through
+`scripts/settings.py`, which runs the shared settings engine (`scripts/lib/woow_app_settings.py`, a byte-identical
+copy of Woow_cockpit `app-settings/`) on the fields in `config/settings.json`. Saving the allowed origins restarts
+`open-design.service` only; the two Agent Connect settings re-run `scripts/install.sh` in the background, so its
+checks apply, and a refused change stays unapplied with the reason in the page's apply log. `install.sh` records
+this checkout in `~/.config/open-design/package-dir` so the page finds it. Provider keys stay on the Models page.
+
 | Key | Default | Meaning |
 |---|---|---|
 | `OD_ALLOWED_ORIGINS` | `http://127.0.0.1:7456,http://localhost:7456` | Every `scheme://host:port` the UI is opened from. A missing origin answers `403 {"error":"Cross-origin requests are not allowed"}` on data routes while the UI still renders. `install.sh` validates the syntax and refuses to continue without the local origin. |
@@ -344,14 +352,17 @@ config/nginx.conf                  the front: gzip, caching, SSE, the auth inclu
 config/nginx-auth.{basic,off}.conf installed as ~/.config/open-design/nginx-auth.conf
 config/od-export-bridge.js         injected into <head> so the UI's PDF button hits the headless route
 config/open-design.env.example     template for ~/.config/open-design/open-design.env
+config/settings.json               the fields of the Cockpit settings page (app settings protocol v2)
 scripts/                           install, upgrade, uninstall, backup, restore
+scripts/settings.py                the Cockpit settings page's entry point; runs scripts/lib/woow_app_settings.py
 scripts/migrate-legacy.sh          adopt a running compose deployment; --rollback, --status
 scripts/legacy-helpers.sh          the helpers migrate-legacy.sh uses (kept out of common.sh, which is
                                    byte-identical across four repos below its settings block)
-scripts/lib/                       vendored quadlet-lib (do not edit; CI checks its hash)
+scripts/lib/                       vendored quadlet-lib and settings engine (do not edit; CI checks both hashes)
 tests/dryrun.sh                    render + Quadlet 4.9.3 dry-run + systemd-analyze verify (CI and local)
 tests/smoke.sh                     post-install checks on a host
 tests/lint-repo.sh                 credential scan, VERSION parity, auth-boundary invariants (CI)
+tests/app-settings.sh              the settings page contract against a throw-away home, shimmed systemd (CI)
 tests/migrate-model.sh             pins the migration: both rollback strategies, the dependency order,
                                    reading a host-networked stack, the adoption proof (shim-driven)
 docs/plans/                        design history (the host-network compose layout is superseded)

@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+- **Cockpit settings page.** The package speaks the WOOWTECH app settings protocol v2, so the Cockpit page
+  (Tools → Applications → OpenDesign → Settings) shows the same settings as the Home Assistant add-on and the PaaS
+  service where they apply. `scripts/settings.py` runs the shared engine (`scripts/lib/woow_app_settings.py`, 2.0.1,
+  a byte-identical copy of Woow_cockpit `app-settings/`) on `config/settings.json`, which declares Agent Connect
+  (`WOOW_OD_PASEO`, `OPENDESIGN_PASEO_ORIGIN`: saved, then `install.sh` re-runs in the background) and the allowed
+  origins (`OD_ALLOWED_ORIGINS`: saved, then `open-design.service` restarts if it is running). The page refuses
+  what `install.sh` would refuse: an origin list without `http://127.0.0.1:<port>` or with a path, and an Agent
+  Connect origin that is not `https://<host>[:port]` in lower case. AI provider keys stay on the Models page.
+  `install.sh` records the checkout in `~/.config/open-design/package-dir` (mode 0600) so the page finds it.
+- **Turning Paseo on or off alone restarts the daemon.** The launcher decides at container start whether to run
+  the Paseo bridge, but the env-file hash leaves the `WOOW_*` knobs out, so a run that changed only
+  `WOOW_OD_PASEO` restarted nginx and not the daemon: turned on, the bridge did not start (and `tests/smoke.sh`
+  failed A17); turned off, it kept running until the next restart. A changed Paseo include now restarts the
+  daemon too.
+- The origin and Agent Connect refusals of `install.sh` also say in Traditional Chinese what to fix, since the
+  settings page shows its log.
+- CI: `tests/app-settings.sh` (repo-checks) runs the settings contract against a throw-away home with
+  `systemctl`, `systemd-run` and `podman` shimmed, and checks that the page's patterns agree with `install.sh`.
+
 ## 4.3.1 — 2026-11-28
 
 - **Install and upgrade no longer fail at random while building `node-pty`.** Agent Connect 0.3.1 compiles

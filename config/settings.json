@@ -1,0 +1,59 @@
+{
+  "schema": 2,
+  "app": "open-design",
+  "title": "OpenDesign",
+  "env_file": ".config/open-design/open-design.env",
+  "version": [
+    {"file": "VERSION"},
+    {"git": "describe"}
+  ],
+  "docs": {
+    "guide": "README_zh-TW.md",
+    "changelog": "CHANGELOG.md",
+    "homepage": "https://github.com/WOOWTECH/Woow_podman_opendesign"
+  },
+  "units": ["open-design.service"],
+  "install": {"argv": ["scripts/install.sh"]},
+  "apply_timeout": 3600,
+  "fields": [
+    {
+      "key": "agent_connect",
+      "label": "Agent Connect（Paseo）",
+      "description": "開啟後，配對過的 Paseo App、woowtech smart 或 apporo smart 可以遠端操作這個容器裡的 Claude Code、Codex、Pi 與 OpenCode；配對在 OpenDesign 的 Agent Connect 卡片進行。需要填好下方的「Agent Connect 網址」，該網址也必須列在進階的「允許的來源網址」，並保留登入保護（WOOW_OD_AUTH=basic，預設值）；條件不符時安裝程式會停止並在套用紀錄寫明原因，設定不會生效。儲存後會重新執行安裝程式並重新啟動 OpenDesign（約一分鐘無法使用）。",
+      "type": "boolean",
+      "default": false,
+      "true_value": "on",
+      "false_value": "off",
+      "apply": "install",
+      "env": "WOOW_OD_PASEO",
+      "confirm_change": "會重新執行安裝程式並重新啟動 OpenDesign（約一分鐘無法使用）。開啟時，配對過的手機 App 可以遠端操作這個容器裡的 AI 代理，等同可以在容器裡執行指令。"
+    },
+    {
+      "key": "agent_connect_origin",
+      "label": "Agent Connect 網址",
+      "description": "從外部開啟 OpenDesign 的 HTTPS 網址，例如 Cloudflare 通道或 tailscale serve 的名稱，格式為 https://主機[:連接埠]（小寫、不含路徑）。這個網址必須同時列在進階的「允許的來源網址」，安裝程式會檢查。只在開啟 Agent Connect 時使用；儲存後會重新執行安裝程式並重新啟動 OpenDesign。",
+      "type": "text",
+      "maxlength": 300,
+      "pattern": "https://[a-z0-9.-]+(?::[0-9]{1,5})?",
+      "placeholder": "例如 https://od.example.com",
+      "default": "",
+      "apply": "install",
+      "env": "OPENDESIGN_PASEO_ORIGIN"
+    },
+    {
+      "key": "allowed_origins",
+      "label": "允許的來源網址",
+      "description": "所有會用來開啟 OpenDesign 介面的網址，格式為 scheme://主機[:連接埠]、以逗號分隔、不含路徑，例如本機、區網 IP、Tailscale 名稱或通道網址。缺少的網址仍看得到介面，但每個操作都會回 403（Cross-origin requests are not allowed）。必須保留本機的 http://127.0.0.1:<連接埠>（本機檢查與 SSH 通道要用）；開啟 Agent Connect 時也必須保留它的網址，安裝程式在下次套用 Agent Connect 設定或升級時會檢查。儲存後會重新啟動 OpenDesign（約一分鐘無法使用）。",
+      "type": "text",
+      "group": "advanced",
+      "required": true,
+      "maxlength": 2048,
+      "pattern": "(?=(?:[^,]*,)*http://127\\.0\\.0\\.1:[0-9]{1,5}(?:,|$))https?://(?:[^/:,?#@\\[\\]]+|\\[[0-9A-Fa-f:]+\\])(?::[0-9]{1,5})?(?:,https?://(?:[^/:,?#@\\[\\]]+|\\[[0-9A-Fa-f:]+\\])(?::[0-9]{1,5})?)*",
+      "placeholder": "http://127.0.0.1:7456,http://localhost:7456,https://od.example.com",
+      "default": "http://127.0.0.1:7456,http://localhost:7456",
+      "apply": "runtime",
+      "env": "OD_ALLOWED_ORIGINS",
+      "restart": ["open-design.service"]
+    }
+  ]
+}
