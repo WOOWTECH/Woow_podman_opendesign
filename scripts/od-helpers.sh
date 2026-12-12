@@ -7,7 +7,8 @@
 od_check_origins() {
   local port=$1 bind=$2 origins entry local_origin=http://127.0.0.1:$1 found=0
   origins=$(ql_env_get OD_ALLOWED_ORIGINS '')
-  [[ -n $origins ]] || ql_die "OD_ALLOWED_ORIGINS is empty; at least $local_origin is required"
+  [[ -n $origins ]] || ql_die "OD_ALLOWED_ORIGINS is empty; at least $local_origin is required
+「允許的來源網址」不能空白，至少要有 $local_origin。"
   local IFS=,
   for entry in $origins; do
     [[ -n $entry ]] || continue
@@ -19,7 +20,8 @@ od_check_origins() {
       ql_warn "OD_ALLOWED_ORIGINS entry '$entry' has no port while OpenDesign is published on $port"
     fi
   done
-  ((found)) || ql_die "OD_ALLOWED_ORIGINS must contain $local_origin (the local smoke test and SSH-tunnel users need it)"
+  ((found)) || ql_die "OD_ALLOWED_ORIGINS must contain $local_origin (the local smoke test and SSH-tunnel users need it)
+「允許的來源網址」必須包含 $local_origin（本機檢查與 SSH 通道要用），請把它加回清單後再套用。"
   if [[ $bind != 127.0.0.1 ]] && ! grep -qvE '^https?://(127\.0\.0\.1|localhost)' <<<"${origins//,/$'\n'}"; then
     ql_warn "WOOW_OD_BIND=$bind publishes beyond loopback, but OD_ALLOWED_ORIGINS only lists local origins"
   fi
@@ -36,14 +38,18 @@ od_check_paseo() {
       cp -p "$REPO/config/nginx-paseo.off.conf" "$out"
       return 0 ;;
     on) ;;
-    *) ql_die "WOOW_OD_PASEO must be on or off, not '$paseo'" ;;
+    *) ql_die "WOOW_OD_PASEO must be on or off, not '$paseo'
+Agent Connect（WOOW_OD_PASEO）只能是 on 或 off。" ;;
   esac
-  [[ $auth == basic ]] || ql_die "WOOW_OD_PASEO=on requires WOOW_OD_AUTH=basic: the Paseo routes have no other credential check"
+  [[ $auth == basic ]] || ql_die "WOOW_OD_PASEO=on requires WOOW_OD_AUTH=basic: the Paseo routes have no other credential check
+開啟 Agent Connect 需要登入保護（WOOW_OD_AUTH=basic）：它的連線沒有其他身分檢查。"
   origin=$(ql_env_get OPENDESIGN_PASEO_ORIGIN '')
   [[ $origin =~ ^https://[a-z0-9.-]+(:[0-9]{1,5})?$ ]] \
-    || ql_die "WOOW_OD_PASEO=on requires OPENDESIGN_PASEO_ORIGIN=https://<host>[:port] (lower case, no path); it is '$origin'"
+    || ql_die "WOOW_OD_PASEO=on requires OPENDESIGN_PASEO_ORIGIN=https://<host>[:port] (lower case, no path); it is '$origin'
+開啟 Agent Connect 需要「Agent Connect 網址」：https://主機[:連接埠]，小寫、不含路徑；目前是「$origin」。"
   [[ ,$(ql_env_get OD_ALLOWED_ORIGINS ''), == *",$origin,"* ]] \
-    || ql_die "OPENDESIGN_PASEO_ORIGIN ($origin) must also be listed in OD_ALLOWED_ORIGINS"
+    || ql_die "OPENDESIGN_PASEO_ORIGIN ($origin) must also be listed in OD_ALLOWED_ORIGINS
+Agent Connect 網址 $origin 也必須列在「允許的來源網址」（OD_ALLOWED_ORIGINS），請把它加進清單後再套用。"
   # \\. survives sed as \. : a literal dot in the nginx regex.
   re=${origin//./\\\\.}
   sed "s|@@PASEO_ORIGIN_RE@@|$re|g" "$REPO/config/nginx-paseo.on.conf" >"$out"

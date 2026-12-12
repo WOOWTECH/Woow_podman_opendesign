@@ -126,6 +126,12 @@ lint_local() {
   [[ $(grep -c 'return 403;' config/nginx-paseo.on.conf) == $(grep -c 'proxy_pass http://127.0.0.1:7460;' config/nginx-paseo.on.conf) ]] || fail "a Paseo location has no Origin check"
   grep -q 'healthz' config/nginx-paseo.on.conf && fail "config/nginx-paseo.on.conf routes the bridge's /healthz"
   grep -qF 'WOOW_OD_PASEO=on requires WOOW_OD_AUTH=basic' scripts/od-helpers.sh || fail "install.sh no longer requires the sign-in for Paseo"
+  # The Cockpit settings page (config/settings.json) turns Paseo on or off by re-running install.sh, and the
+  # launcher reads WOOW_OD_PASEO only at start: a changed Paseo include must restart the daemon as well.
+  # shellcheck disable=SC2016 # literal shell text
+  grep -qxF 'grep -qxF config/nginx-paseo.conf <<<"$changed" && restart_daemon=1' scripts/install.sh \
+    || fail "install.sh no longer restarts the daemon when Paseo is turned on or off"
+  grep -qF '/package-dir"' scripts/install.sh || fail "install.sh no longer records the checkout for the Cockpit settings page"
   grep -qxF 'WOOW_OD_AUTH=basic' config/open-design.env.example || fail "the shipped default is no longer WOOW_OD_AUTH=basic"
   # The daemon keeps its loopback bind and the limits podman-compose dropped.
   grep -qxF 'Environment=OD_BIND_HOST=127.0.0.1' quadlet/open-design.container || fail "the daemon no longer binds loopback only"
