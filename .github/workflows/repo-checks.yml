@@ -20,7 +20,7 @@ jobs:
         run: tests/lint-repo.sh
       - name: Credential boundary of nginx
         run: tests/nginx-auth.sh
-      - name: BYOK agent response contract
+      - name: BYOK settings and agent response contract
         run: tests/byok-runtime.sh
 
       # The Cockpit settings page: engine 2.0.2 and the stub byte for byte, config/settings.json through the
@@ -102,3 +102,4 @@ jobs:
           image_id=$(docker image inspect --format '{{.Id}}' woow-open-design:ci)
           podman image exists "$image_id"
           tests/podman-native-lifecycle.sh "$image_id"
+          tests/podman-native-lifecycle.sh "$image_id" opencode

@@ -98,6 +98,7 @@ this checkout in `~/.config/open-design/package-dir` so the page finds it. Provi
 | `WOOW_OD_MEMORY` / `WOOW_OD_CPUS` | `4g` / `2` | Limits for the daemon container. |
 | `WOOW_OD_BUILD_CPUS` | empty | `--cpuset-cpus` for the image build, e.g. `0-2`. |
 | `NODE_OPTIONS` | `--max-old-space-size=1536` | Node heap; keep it below `WOOW_OD_MEMORY`. |
+| `OD_BYOK_RUNTIME` | `pi` | Run API provider (BYOK) requests through Pi. Use `opencode` for compatibility. |
 | `DEEPSEEK_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | empty | Optional BYOK keys; they can also be set on the Models page. |
 
 ### Credentials
@@ -122,8 +123,27 @@ codex login --device-auth
 pi                         # then /login
 ```
 
-OpenCode API models are configured in OpenDesign under **Settings → API providers**. Backups contain
-these logins: protect them like passwords.
+Configure BYOK models under **Settings → API providers**. Backups include agent logins. Protect them
+like passwords.
+
+### Switch the BYOK runtime
+
+Podman 4.4.0 uses core `20261215.0913` ([pinned digest](Dockerfile.full)).
+
+The Pi rollout requires a core with BYOK support for both engines. The original 4.3.1 image only
+supports OpenCode for BYOK. After upgrading, hosts with older env files inherit Pi from the image.
+The API keeps the `byok-opencode` agent ID. The switch leaves individual CLI choices, provider settings
+and the data volume in place. Finish active runs first. Each change restarts the daemon.
+
+```bash
+scripts/install.sh --no-build --set OD_BYOK_RUNTIME=opencode  # switch back on the same release
+scripts/install.sh --no-build --set OD_BYOK_RUNTIME=pi        # return to Pi when ready
+```
+
+Use one command at a time from the installed release. The full smoke test checks that
+`/api/agents` reports the BYOK agent as available with `pi-rpc` for Pi or `json-event-stream` for
+OpenCode. Verify a provider request separately. Custom clients should supply prior chat history
+when switching engines because the two CLIs keep separate sessions.
 
 ## MCP server
 

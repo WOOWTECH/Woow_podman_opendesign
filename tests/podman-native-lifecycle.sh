@@ -4,7 +4,15 @@ set -Eeuo pipefail
 # Exercise the product's real rootless Podman entrypoint. This is intentionally
 # separate from the faster Docker managed-runtime smoke: it checks keep-id,
 # read-only-root operation, the native daemon/Paseo bridge, and graceful stop.
-image=${1:?usage: podman-native-lifecycle.sh IMAGE}
+image=${1:?usage: podman-native-lifecycle.sh IMAGE [opencode]}
+REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+# Leave the default unset, as on a host upgraded with a pre-selector env file.
+byok_args=()
+case ${2:-default} in
+  default) byok=pi ;;
+  opencode) byok=opencode; byok_args=(--env OD_BYOK_RUNTIME=opencode) ;;
+  *) echo 'expected default or opencode' >&2; exit 2 ;;
+esac
 run_id=${GITHUB_RUN_ID:-local}-$$
 container="woow-od-native-${run_id}"
 volume="woow-od-native-data-${run_id}"
@@ -26,6 +34,7 @@ podman run -d \
   --read-only \
   --tmpfs /tmp:rw,nosuid,nodev,size=1g,mode=1777 \
   --volume "$volume:/app/.od" \
+  "${byok_args[@]}" \
   --env WOOW_OD_PASEO=on \
   --env OD_ALLOWED_ORIGINS=https://localhost:27457 \
   --env OPENDESIGN_PASEO_ORIGIN=https://localhost:27457 \
@@ -51,6 +60,12 @@ done
 [[ $ready == 1 ]] || { echo 'native Podman health timeout' >&2; exit 1; }
 [[ $(podman exec "$container" id -u) == 1001 ]]
 [[ $(podman exec "$container" cat /proc/1/comm) == tini ]]
+probe=$(<"$REPO/tests/check-byok.cjs")
+if [[ -z $probe ]] || ! podman exec "$container" curl -fsS -m 120 http://127.0.0.1:7457/api/agents \
+  | podman exec -i "$container" node -e "$probe" -- "$byok"; then
+  echo "expected byok-opencode available through $byok" >&2
+  exit 1
+fi
 if podman exec "$container" touch /agent-connect-root-must-be-read-only 2>/dev/null; then
   echo 'native Podman root filesystem must be read-only' >&2
   exit 1

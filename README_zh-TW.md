@@ -93,6 +93,7 @@ Agent Connect 的兩個項目會在背景重新執行 `scripts/install.sh`，同
 | `WOOW_OD_MEMORY` / `WOOW_OD_CPUS` | `4g` / `2` | daemon 容器的限制。 |
 | `WOOW_OD_BUILD_CPUS` | 空 | 映像建置的 `--cpuset-cpus`，例如 `0-2`。 |
 | `NODE_OPTIONS` | `--max-old-space-size=1536` | Node heap，需低於 `WOOW_OD_MEMORY`。 |
+| `OD_BYOK_RUNTIME` | `pi` | 自備金鑰（BYOK）的 API 模型預設由 Pi 執行。需要相容模式時可切回 `opencode`。 |
 | `DEEPSEEK_API_KEY`、`ANTHROPIC_API_KEY`、`OPENAI_API_KEY` | 空 | 選用的 BYOK 金鑰，也可在 Models 頁面設定。 |
 
 ### 憑證
@@ -115,7 +116,24 @@ codex login --device-auth
 pi                         # 接著輸入 /login
 ```
 
-OpenCode 的 API 模型在 OpenDesign 的 **Settings → API providers** 設定。備份內含這些登入資料，請比照密碼保管。
+BYOK 模型在 OpenDesign 的 **Settings → API providers** 設定。備份內含 agent 登入資料，請比照密碼保管。
+
+### 切換 BYOK 執行引擎
+
+Podman 4.4.0 使用核心映像 `20261215.0913`（[固定的 digest](Dockerfile.full)）。
+
+切換前須先升級至同時支援兩種 BYOK 引擎的核心映像。原版 4.3.1 的 BYOK 只支援 OpenCode。
+升級後，舊 env 檔若沒有這個設定，會沿用映像預設的 Pi。API 的 agent ID 維持 `byok-opencode`，
+原有的 CLI 選擇、供應商設定和資料卷都會保留。每次變更會重啟 daemon，請先等執行中的工作結束。
+
+```bash
+scripts/install.sh --no-build --set OD_BYOK_RUNTIME=opencode  # 在同一版本切回 OpenCode
+scripts/install.sh --no-build --set OD_BYOK_RUNTIME=pi        # 準備好後再切回 Pi
+```
+
+請在目前安裝的版本目錄中，依需要選一行執行。完整的 smoke 測試會檢查 `/api/agents` 中的 BYOK
+代理是否可用，以及串流格式是否符合設定（Pi 為 `pi-rpc`，OpenCode 為 `json-event-stream`）。
+請另行確認模型能實際回覆。兩個 CLI 各自保存工作階段，自訂 API 用戶端切換引擎時也要傳送對話歷史。
 
 ## MCP 伺服器
 
