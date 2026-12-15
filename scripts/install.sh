@@ -46,6 +46,11 @@ while (($#)); do
 done
 dry=${QL_DRY_RUN:-0}
 
+# Reject the entire batch before app_apply_sets persists even the first --set.
+for setting in "${sets[@]}"; do
+  if [[ $setting == OD_BYOK_RUNTIME=* ]]; then od_check_byok_runtime "${setting#*=}"; fi
+done
+
 # ---- 1. host preflight ------------------------------------------------------------------------
 ql_preflight "$PODMAN_MIN"
 ql_enable_linger
@@ -73,6 +78,7 @@ fi
 app_env_load
 app_env_overlay "${sets[@]}"
 app_refuse_env_secrets
+od_check_byok_runtime "$(ql_env_get OD_BYOK_RUNTIME pi)"
 port=$(ql_env_get WOOW_OD_PORT)
 bind=$(ql_env_get WOOW_OD_BIND)
 auth=$(ql_env_get WOOW_OD_AUTH basic)

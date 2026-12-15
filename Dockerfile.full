@@ -4,7 +4,7 @@
 #
 # The core provides OpenDesign 0.24.1, Claude Code, Codex, Pi, OpenCode, Chromium and the CJK fonts.
 # amd64 only: the core is built for linux/amd64.
-ARG BUILD_FROM=ghcr.io/woowtech/open-design-core:20261101.2319@sha256:a3d1e6ce84774d11e03a31b379be438b5f53fe832ddd4b72d31fc837462bbd62
+ARG BUILD_FROM=ghcr.io/woowtech/open-design-core:20261215.0913@sha256:3c74066d3f2d33674a90447eff4a890b10d3b514d6b356b3b6426afe9eb88ee7
 
 # Built-in MCP server: admin UI assets, built with the core's own Node from the vendored, lock-pinned
 # sources. Only dist/ is kept. --include=dev because the core sets NODE_ENV=production.
@@ -57,6 +57,10 @@ ENV OD_BIND_HOST=127.0.0.1 \
     OD_DATA_DIR=/app/.od \
     HOME=/app/.od/home
 
+# Upgrades keep the existing env file, which may predate the BYOK selector.
+# The daemon's Quadlet EnvironmentFile can override this with opencode.
+ENV OD_BYOK_RUNTIME=pi
+
 # The web terminal. Everything else comes from the core.
 RUN apk add --no-cache ttyd=1.7.7-r0 \
     && rm -rf /var/cache/apk/*
@@ -106,7 +110,7 @@ RUN set -eu; \
     chown -R root:root /opt/woow-opendesign; \
     chmod -R go-w /opt/woow-opendesign
 
-ARG BUILD_VERSION=4.3.1
+ARG BUILD_VERSION=4.4.0
 ARG BUILD_DATE
 ARG BUILD_REF
 ARG BUILD_REPOSITORY=WOOWTECH/Woow_podman_opendesign

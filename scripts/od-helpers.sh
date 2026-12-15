@@ -1,6 +1,14 @@
 # shellcheck shell=bash
 # scripts/od-helpers.sh: OpenDesign-specific helpers, sourced after scripts/common.sh.
 
+# The daemon falls back to OpenCode on an unknown value. Do not let a typo switch engines.
+od_check_byok_runtime() {
+  case $1 in
+    pi | opencode) ;;
+    *) ql_die "OD_BYOK_RUNTIME must be pi or opencode" ;;
+  esac
+}
+
 # od_check_origins <port> <bind>: every entry of OD_ALLOWED_ORIGINS must be a bare scheme://host[:port]
 # (no path, no trailing slash), and the local origin for <port> must be there, or the smoke test and
 # every SSH-tunnel user get HTTP 403 from the daemon's origin guard on all data routes.

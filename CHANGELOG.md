@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased
+## 4.4.0 — 2026-12-15
+
+- **OpenDesign core.** Pinned `ghcr.io/woowtech/open-design-core:20261215.0913@sha256:3c74066d3f2d33674a90447eff4a890b10d3b514d6b356b3b6426afe9eb88ee7`.
+
+- **BYOK runtime.** With a Pi-capable core, API provider requests default to Pi even on upgrades
+  with an older env file. The public `byok-opencode` ID stays the same. Set `OD_BYOK_RUNTIME=opencode`
+  to switch back on this release. The installer rejects unknown values and full smoke checks the
+  selected agent's availability and stream format.
 
 - Settings engine 2.0.4 candidate: refuse settings, actions and retries when systemd state cannot be confirmed, before writing settings or starting a job; pinned by SHA-256.
 

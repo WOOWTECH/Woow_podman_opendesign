@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tests/smoke.sh: post-install checks for Woow OpenDesign, run on the host where it is installed
-# (install.sh, upgrade.sh and restore.sh call it too). Read-only: it creates nothing.
+# (install.sh, upgrade.sh and restore.sh call it too). Full checks include write probes and a POST.
 #
 #   tests/smoke.sh [--quick]
 #
@@ -144,6 +144,13 @@ ver=$(curl -s -m 15 -K "$TMP/curlrc" "$url/api/version" || true)
 if grep -q '"slideRenderer" *: *true' <<<"$ver"; then pass "A10 /api/version reports the slide renderer"; else warn "A10 /api/version does not report slideRenderer: true"; fi
 # The first call after a start probes every agent CLI, which takes longer than a plain request.
 agents=$(curl -s -m 120 -K "$TMP/curlrc" "$url/api/agents" || true)
+byok=$(ql_env_get OD_BYOK_RUNTIME pi)
+probe=$(<"$REPO/tests/check-byok.cjs")
+if [[ -n $probe ]] && podman exec -i open-design node -e "$probe" -- "$byok" <<<"$agents"; then
+  pass "A10 byok-opencode is available through $byok"
+else
+  fail "A10 byok-opencode unavailable or wrong stream format for OD_BYOK_RUNTIME"
+fi
 for agent in claude codex pi opencode; do
   if grep -q "\"$agent\"" <<<"$agents"; then pass "A10 /api/agents lists $agent"; else fail "A10 /api/agents does not list $agent"; fi
   if podman exec open-design "$agent" --version >/dev/null 2>&1; then pass "A10 $agent runs in the container"; else fail "A10 $agent does not run in the container"; fi
