@@ -120,7 +120,7 @@ BYOK 模型在 OpenDesign 的 **Settings → API providers** 設定。備份內�
 
 ### 切換 BYOK 執行引擎
 
-Podman 4.4.0 使用核心映像 `20261215.0913`（[固定的 digest](Dockerfile.full)）。
+Podman 4.5.0 使用核心映像 `20261215.0913`（[固定的 digest](Dockerfile.full)）。
 
 切換前須先升級至同時支援兩種 BYOK 引擎的核心映像。原版 4.3.1 的 BYOK 只支援 OpenCode。
 升級後，舊 env 檔若沒有這個設定，會沿用映像預設的 Pi。API 的 agent ID 維持 `byok-opencode`，
@@ -134,6 +134,17 @@ scripts/install.sh --no-build --set OD_BYOK_RUNTIME=pi        # 準備好後再�
 請在目前安裝的版本目錄中，依需要選一行執行。完整的 smoke 測試會檢查 `/api/agents` 中的 BYOK
 代理是否可用，以及串流格式是否符合設定（Pi 為 `pi-rpc`，OpenCode 為 `json-event-stream`）。
 請另行確認模型能實際回覆。兩個 CLI 各自保存工作階段，自訂 API 用戶端切換引擎時也要傳送對話歷史。
+
+## 外掛側邊欄
+
+從側邊欄切換終端機（`/console/`）、MCP 管理頁（`/mcp-admin/` 及子頁）、Agent Connect
+（`/paseo/setup/`）和 Omnigent 設定（`/settings/omnigent`）。停用 Paseo 時，側邊欄會停用
+該連結。直接開啟設定頁時，有無尾斜線都會回傳 503。瀏覽器會顯示側邊欄和返回工作區的連結，
+純文字用戶端會收到原本的啟用說明。
+
+nginx 會在 OpenDesign 單頁應用程式的各個入口載入共用導覽，支援站內切換。專案預覽和原始檔案不會注入腳本。
+使用 Omnigent 時，外層反向代理須保留瀏覽器送出的 Host，並將實際使用的完整來源網址（含非預設連接埠）
+列入 `OD_ALLOWED_ORIGINS`。改用未列入的測試埠可能收到 403。
 
 ## MCP 伺服器
 
@@ -199,7 +210,9 @@ git pull
 scripts/upgrade.sh
 ```
 
-流程：備份 → 單元快照 → `install.sh`（建置新的 `VERSION` tag）→ smoke。失敗時放回原本的單元，也就回到
+升級會先備份資料，為單元與受管理的 nginx 檔案建立快照，再執行 `install.sh` 和完整的 smoke 測試。
+4.5.0 會將兩個導覽檔案安裝到 `~/.config/open-design/`，由 nginx 唯讀掛載。測試會比對檔案內容。
+失敗時放回原本的單元與檔案，也就回到
 先前的映像 tag（每個 VERSION 都有自己的 tag，所以舊映像仍在）。daemon 會把 `app.sqlite` 向前遷移，
 若要跨資料格式回復，還需要用 `scripts/restore.sh` 還原升級前的封存檔。
 
@@ -332,6 +345,7 @@ quadlet/                           帶 @@VAR@@ 標記的 Quadlet 單元；quadle
 config/nginx.conf                  前端：gzip、快取、SSE、認證 include、匯出橋接
 config/nginx-auth.{basic,off}.conf 安裝為 ~/.config/open-design/nginx-auth.conf
 config/od-export-bridge.js         注入 <head>，讓 UI 的 PDF 按鈕改打 headless 路由
+config/od-plugins.{js,css}         共用側邊欄檔案，沿用 UI 登入保護，由 /_woow/ 提供
 config/open-design.env.example     ~/.config/open-design/open-design.env 的範本
 config/settings.json               Cockpit 設定頁的欄位（應用設定協定 v2）
 scripts/                           install、upgrade、uninstall、backup、restore

@@ -35,7 +35,7 @@ jobs:
       - name: nginx -t for every auth and Paseo variant
         run: |
           set -eux
-          # The units mount these four files plus the htpasswd secret; check the config parses with
+          # The units mount these files plus the htpasswd secret. Check the config parses with
           # the same nginx version the unit pins. Paseo on is rendered as install.sh does.
           image=$(sed -n 's/^Image=//p' quadlet/open-design-nginx.container)
           printf 'open-design:$apr1$dummysal$0123456789abcdefghijkl.\n' > /tmp/htpasswd
@@ -48,6 +48,8 @@ jobs:
                 -v "$PWD/config/nginx-auth.$variant.conf:/etc/nginx/woow-auth.conf:ro" \
                 -v "/tmp/paseo-$paseo.conf:/etc/nginx/woow-paseo.conf:ro" \
                 -v "$PWD/config/od-export-bridge.js:/etc/nginx/od-export-bridge.js:ro" \
+                -v "$PWD/config/od-plugins.js:/etc/nginx/od-plugins.js:ro" \
+                -v "$PWD/config/od-plugins.css:/etc/nginx/od-plugins.css:ro" \
                 -v /tmp/htpasswd:/etc/nginx/htpasswd:ro \
                 "$image" nginx -t
             done

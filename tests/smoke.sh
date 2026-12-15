@@ -133,11 +133,38 @@ else
 fi
 if [[ $good != 403 ]]; then pass "A8 an allowed Origin is not refused ($good)"; else fail "A8 the allowed local Origin was refused"; fi
 
-# A9 the export bridge is injected and served
+# A9 the export bridge and plugin navigation are injected and served.
+paseo=$(ql_env_get WOOW_OD_PASEO off)
+disabled=''
+[[ $paseo == off ]] && disabled=' data-disabled="paseo"'
+plugin_head='<link rel="stylesheet" href="/_woow/od-plugins.css"><script defer src="/_woow/od-plugins.js"'"$disabled"'></script></head>'
+plugin_page() {
+  local section=$1 path=$2 status
+  status=$(curl -s -o "$TMP/page" -w '%{http_code}' -m 15 -K "$TMP/curlrc" "$url$path" || true)
+  if [[ $status != 200 ]]; then
+    fail "$section $path with the sign-in returned $status"
+  elif grep -qF "$plugin_head" "$TMP/page"; then
+    pass "$section $path serves plugin navigation (Paseo $paseo)"
+  else
+    fail "$section $path returned 200 without the expected plugin navigation (Paseo $paseo)"
+  fi
+}
 body=$(curl -s -m 20 -K "$TMP/curlrc" "$url/" || true)
 if grep -q '<script src="/od-export-bridge.js"></script>' <<<"$body"; then pass "A9 the export bridge is injected into the page"; else fail "A9 the export bridge is not injected (the PDF button would return 501)"; fi
 ctype=$(curl -s -o /dev/null -w '%{content_type}' -m 15 -K "$TMP/curlrc" "$url/od-export-bridge.js" || true)
 if [[ $ctype == application/javascript* ]]; then pass "A9 /od-export-bridge.js is served as JavaScript"; else fail "A9 /od-export-bridge.js content type is '${ctype:-none}'"; fi
+if [[ $body == *"$plugin_head"* ]]; then pass "A9 / loads plugin navigation"; else fail "A9 / lacks plugin navigation"; fi
+plugin_page A9 /settings/omnigent
+for asset in od-plugins.js od-plugins.css; do
+  mime=application/javascript
+  [[ $asset == *.css ]] && mime=text/css
+  if ctype=$(curl -fs -o "$TMP/asset" -w '%{content_type}' -m 15 -K "$TMP/curlrc" "$url/_woow/$asset") &&
+     [[ $ctype == "$mime"* ]] && cmp -s "$TMP/asset" "$REPO/config/$asset"; then
+    pass "A9 /_woow/$asset matches the release"
+  else
+    fail "A9 /_woow/$asset is missing, has the wrong content type or differs from the release"
+  fi
+done
 
 # A10 the headless renderer and the four bundled agents (README claims)
 ver=$(curl -s -m 15 -K "$TMP/curlrc" "$url/api/version" || true)
@@ -195,8 +222,8 @@ unset token
 # and neither the daemon nor the terminal can reach its sockets or its state
 code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -X POST -H 'Content-Type: application/json' --data '{}' "$url/mcp" || true)
 if [[ $code == 401 ]]; then pass "A14 /mcp without a token returns 401"; else fail "A14 /mcp without a token returned $code"; fi
-code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -K "$TMP/curlrc" "$url/mcp-admin/" || true)
-if [[ $code == 200 ]]; then pass "A14 /mcp-admin/ with the sign-in returns 200"; else fail "A14 /mcp-admin/ with the sign-in returned $code"; fi
+plugin_page A14 /mcp-admin/
+plugin_page A14 /mcp-admin/tools
 for c in open-design open-design-terminal; do
   if podman exec "$c" sh -c 'test -e /run/od-mcp/admin.sock || test -e /data/mcp/state' >/dev/null 2>&1; then
     fail "A14 $c can see the MCP sockets or state"
@@ -216,8 +243,7 @@ fi
 
 # A15 the web terminal: behind the sign-in, and it refuses a cross-site WebSocket even with the sign-in
 ws=(-H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: c21va2Utd29vdy10ZXN0IQ==' -H 'Sec-WebSocket-Protocol: tty')
-code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -K "$TMP/curlrc" "$url/console/" || true)
-if [[ $code == 200 ]]; then pass "A15 /console/ with the sign-in returns 200"; else fail "A15 /console/ with the sign-in returned $code"; fi
+plugin_page A15 /console/
 if [[ $auth == basic ]]; then
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 "$url/console/" || true)
   if [[ $code == 401 ]]; then pass "A15 /console/ without credentials returns 401"; else fail "A15 /console/ without credentials returned $code"; fi
@@ -229,7 +255,7 @@ if [[ $code == 101 ]]; then pass "A15 the local Origin opens the terminal WebSoc
 if podman exec open-design-terminal sh -c 'test -z "${OD_API_TOKEN:-}"' >/dev/null 2>&1; then pass "A15 the terminal has no API token"; else fail "A15 the terminal has the API token"; fi
 
 # A16 Omnigent: the core's host is installed and the daemon reports it, before and after a login
-status=$(curl -s -m 15 -K "$TMP/curlrc" "$url/api/integrations/omnigent/status" || true)
+status=$(curl -s -m 15 -K "$TMP/curlrc" -H 'Sec-Fetch-Site: same-origin' "$url/api/integrations/omnigent/status" || true)
 if [[ $status == *'"installed":true'* ]]; then
   pass "A16 the daemon reports the Omnigent host as installed"
 else
@@ -239,14 +265,13 @@ if podman exec open-design omnigent --version >/dev/null 2>&1; then pass "A16 om
 
 # A17 Paseo: off answers "Paseo is off"; on is behind the sign-in, refuses a foreign Origin on a
 # change, and keeps the bridge's own /healthz private
-paseo=$(ql_env_get WOOW_OD_PASEO off)
 if [[ $paseo == on ]]; then
   if [[ $auth == basic ]]; then
     code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 "$url/paseo/setup/" || true)
     if [[ $code == 401 ]]; then pass "A17 /paseo/setup/ without credentials returns 401"; else fail "A17 /paseo/setup/ without credentials returned $code"; fi
   fi
-  code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -K "$TMP/curlrc" "$url/paseo/setup/" || true)
-  if [[ $code == 200 ]]; then pass "A17 /paseo/setup/ with the sign-in returns 200"; else fail "A17 /paseo/setup/ with the sign-in returned $code"; fi
+  plugin_page A17 /paseo/setup/
+  plugin_page A17 /paseo/setup
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -K "$TMP/curlrc" -X POST -H 'Origin: https://evil.example' -H 'Content-Type: application/json' --data '{}' "$url/api/paseo-bridge" || true)
   if [[ $code == 403 ]]; then pass "A17 a foreign Origin cannot change Paseo"; else fail "A17 a foreign Origin got $code from /api/paseo-bridge"; fi
   if curl -s -m 15 -K "$TMP/curlrc" "$url/healthz" | grep -q opendesign-paseo; then
@@ -262,6 +287,12 @@ if [[ $paseo == on ]]; then
 else
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -K "$TMP/curlrc" "$url/paseo/setup/" || true)
   if [[ $code == 503 ]]; then pass "A17 Paseo is off and /paseo/setup/ says so"; else fail "A17 Paseo is off but /paseo/setup/ returned $code"; fi
+  code=$(curl -s -o "$TMP/page" -w '%{http_code}' -m 15 -K "$TMP/curlrc" -H 'Accept: text/html' "$url/paseo/setup" || true)
+  if [[ $code == 503 ]] && grep -qF "$plugin_head" "$TMP/page" && grep -qF 'href="/"' "$TMP/page"; then
+    pass "A17 disabled Paseo offers navigation and a return link"
+  else
+    fail "A17 expected a 503 page with disabled Paseo and a return link"
+  fi
 fi
 
 printf '%s passed, %s failed, %s warnings\n' "$npass" "$nfail" "$nwarn"

@@ -17,6 +17,10 @@ check "the nginx limits are left alone" has_line fixture-lan open-design-nginx.c
 check "the pids limits podman-compose dropped are in the units" bash -c \
   "grep -qx 'PidsLimit=512' '$WORK/example/out/open-design.container' && grep -qx 'PidsLimit=128' '$WORK/example/out/open-design-nginx.container'"
 check "nginx joins the daemon's network namespace" has_line example open-design-nginx.container 'Network=container:open-design'
+for asset in od-plugins.js od-plugins.css; do
+  check "nginx mounts $asset read-only" has_line example open-design-nginx.container \
+    "Volume=%h/.config/open-design/$asset:/etc/nginx/$asset:ro,Z"
+done
 check "nginx is bound to the daemon's lifecycle" bash -c \
   "grep -qx 'BindsTo=open-design.service' '$WORK/example/out/open-design-nginx.container' && grep -qx 'WantedBy=open-design.service' '$WORK/example/out/open-design-nginx.container'"
 check "the image tag equals VERSION" bash -c \
