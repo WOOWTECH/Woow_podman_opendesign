@@ -98,9 +98,7 @@ RENDER_ARGS=()
 . "$REPO/scripts/render-args.sh"
 render_args "$RENDER_ENV"
 ql_render "$WORK/src" "$RENDER_ENV" "$REPO/quadlet/render-vars" "$WORK/out" "${RENDER_ARGS[@]}"
-cp -p "$REPO/config/nginx.conf" "$REPO/config/od-export-bridge.js" "$WORK/out/config/"
-cp -p "$REPO/config/nginx-auth.$auth.conf" "$WORK/out/config/nginx-auth.conf"
-od_check_paseo "$(ql_env_get WOOW_OD_PASEO off)" "$auth" "$WORK/out/config/nginx-paseo.conf"
+od_stage_nginx "$WORK/out/config" "$auth" "$(ql_env_get WOOW_OD_PASEO off)"
 ql_dryrun "$WORK/out" --verify --ref-dir "$HOME/.config/containers/systemd" \
   || ql_die "the rendered units failed the Quadlet dry-run; nothing was installed"
 for f in "$WORK/out"/*; do
@@ -140,7 +138,8 @@ fi
 # ---- 6. install changed files, then start / restart only what changed --------------------------
 changed=$(ql_install_files "$WORK/out" "$APP" --prune)
 [[ -z $changed ]] || ql_info "changed: $(tr '\n' ' ' <<<"$changed")"
-grep -qE '^config/(nginx\.conf|nginx-auth\.conf|nginx-paseo\.conf|od-export-bridge\.js)$' <<<"$changed" && restart_nginx=1
+# Every staged config file is an nginx bind mount. Atomic replacement needs a fresh mount.
+grep -q '^config/' <<<"$changed" && restart_nginx=1
 # The daemon's launcher starts the Paseo bridge only when it reads WOOW_OD_PASEO=on at container start, and the
 # env-file hash below leaves the WOOW_* knobs out: turning Paseo on or off changes this include, so the daemon
 # restarts with it (otherwise the bridge would not start, or would keep running after Paseo was turned off).

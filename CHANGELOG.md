@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.5.0 — 2026-12-15
+
+- **Shared plugin sidebar.** Switch between Terminal, MCP administration, Agent Connect and
+  Omnigent settings. With Paseo off, the sidebar disables Agent Connect. Its setup URL still
+  returns HTTP 503, with navigation and a workspace link for browsers and the original message
+  for plain-text clients.
+- **nginx.** Load the navigation assets on the OpenDesign app shell for in-app navigation.
+  Limit the PDF export bridge to that shell too. Project previews, served files, APIs and
+  WebSockets stay outside the HTML filters. Omnigent keeps the original Host and Origin checks.
+- **Install and upgrade.** Run `scripts/upgrade.sh` on an existing installation. It installs
+  the two read-only nginx mounts and checks their contents in the full smoke test. A later
+  change to either asset alone restarts only nginx. The core stays at `20261215.0913`.
+
 ## 4.4.0 — 2026-12-15
 
 - **OpenDesign core.** Pinned `ghcr.io/woowtech/open-design-core:20261215.0913@sha256:3c74066d3f2d33674a90447eff4a890b10d3b514d6b356b3b6426afe9eb88ee7`.

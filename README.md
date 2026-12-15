@@ -128,7 +128,7 @@ like passwords.
 
 ### Switch the BYOK runtime
 
-Podman 4.4.0 uses core `20261215.0913` ([pinned digest](Dockerfile.full)).
+Podman 4.5.0 uses core `20261215.0913` ([pinned digest](Dockerfile.full)).
 
 The Pi rollout requires a core with BYOK support for both engines. The original 4.3.1 image only
 supports OpenCode for BYOK. After upgrading, hosts with older env files inherit Pi from the image.
@@ -144,6 +144,18 @@ Use one command at a time from the installed release. The full smoke test checks
 `/api/agents` reports the BYOK agent as available with `pi-rpc` for Pi or `json-event-stream` for
 OpenCode. Verify a provider request separately. Custom clients should supply prior chat history
 when switching engines because the two CLIs keep separate sessions.
+
+## Plugin sidebar
+
+Switch between Terminal (`/console/`), MCP administration (`/mcp-admin/` and its subpages),
+Agent Connect (`/paseo/setup/`) and Omnigent (`/settings/omnigent`). When Paseo is off its
+link is disabled. Both setup URLs still return 503. Browsers get a link back to the workspace,
+and plain-text clients get the setup instructions.
+
+nginx loads the shared assets on the OpenDesign app shell so settings can open without a page
+reload. Project previews and raw files are excluded. For Omnigent, keep the browser's public
+Host at any outer proxy and include the exact browser origin (including any non-default port)
+in `OD_ALLOWED_ORIGINS`. A test on a different port can return 403.
 
 ## MCP server
 
@@ -217,7 +229,9 @@ git pull
 scripts/upgrade.sh
 ```
 
-Backup, unit snapshot, `install.sh` (which builds the new `VERSION` tag), smoke. On failure the
+The upgrade backs up data, snapshots the units and managed nginx files, then runs `install.sh`
+and the full smoke test. Version 4.5.0 adds two read-only nginx mounts under
+`~/.config/open-design/`. The smoke test checks both files against this checkout. On failure the
 previous units come back, and with them the previous image tag, which is still on the host because
 every VERSION builds its own tag. The daemon migrates `app.sqlite` forward, so a rollback across a
 data-format change also needs `scripts/restore.sh` with the pre-upgrade archive.
@@ -371,6 +385,7 @@ quadlet/                           Quadlet units with @@VAR@@ tokens; quadlet/re
 config/nginx.conf                  the front: gzip, caching, SSE, the auth include, the export bridge
 config/nginx-auth.{basic,off}.conf installed as ~/.config/open-design/nginx-auth.conf
 config/od-export-bridge.js         injected into <head> so the UI's PDF button hits the headless route
+config/od-plugins.{js,css}         shared sidebar assets served at /_woow/ behind the UI sign-in
 config/open-design.env.example     template for ~/.config/open-design/open-design.env
 config/settings.json               the fields of the Cockpit settings page (app settings protocol v2)
 scripts/                           install, upgrade, uninstall, backup, restore

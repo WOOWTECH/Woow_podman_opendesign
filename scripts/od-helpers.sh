@@ -64,6 +64,15 @@ Agent Connect 網址 $origin 也必須列在「允許的來源網址」（OD_ALL
   ! grep -q '@@' "$out" || ql_die "the Paseo nginx include was not rendered"
 }
 
+# od_stage_nginx <config-dir> <auth> <paseo>: stage the same mounts for installs,
+# upgrades and migration checks. The nginx worker must be able to read the assets.
+od_stage_nginx() {
+  local out=$1 auth=$2 paseo=$3
+  install -m 0644 -- "$REPO"/config/{nginx.conf,od-export-bridge.js,od-plugins.js,od-plugins.css} "$out/"
+  cp -p "$REPO/config/nginx-auth.$auth.conf" "$out/nginx-auth.conf"
+  od_check_paseo "$paseo" "$auth" "$out/nginx-paseo.conf"
+}
+
 # od_check_auth <auth> <bind>: Basic auth may only be turned off while the front is on loopback.
 # nginx is the only thing in front of the daemon, and /api/models-config returns the configured
 # provider keys, so auth=off on a routable address publishes them to the whole network -- which is
