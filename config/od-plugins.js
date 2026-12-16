@@ -90,6 +90,11 @@
   const close = tag('button',{type:'button','aria-label':tr('關閉','Close')},icon('close'));
   const drawer = tag('dialog',{id:'od-plugin-drawer','aria-label':title},close);
   const holder = tag('div',{id:'od-plugin-shell','data-view':active});
+  // ttyd ships without a viewport on some builds. Otherwise a phone uses a
+  // desktop-width layout and scales down the terminal, controls and drawer.
+  if (active === 'terminal' && !document.head.querySelector('meta[name="viewport" i]')) {
+    document.head.append(tag('meta', {name:'viewport', content:'width=device-width, initial-scale=1'}));
+  }
   const small = matchMedia('(max-width: 800px)');
   function layout() {
     if (small.matches) {
