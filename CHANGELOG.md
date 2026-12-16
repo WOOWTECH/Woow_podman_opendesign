@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.5.1 — 2026-12-16
+
+- Align the four plugin sidebars and give Omnigent a theme-aware settings card. Keep the original account controls.
+- Distinguish Agent Connect sign-in requests, confirmed access, unavailable tools and pending checks with text and color.
+- Show ttyd connection state. Copy a selection or the visible screen, clear the local view and scrollback, or expand the terminal. The toolbar sends no shell commands.
+
 ## 4.5.0 — 2026-12-15
 
 - **Shared plugin sidebar.** Switch between Terminal, MCP administration, Agent Connect and
