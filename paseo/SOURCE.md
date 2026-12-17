@@ -1,14 +1,9 @@
 # Source of this directory
 
-Copies of the published `WOOWTECH/opendesign-paseo-plugin` release `v0.3.1` (merge commit
-`6e0add40859ce0019aff0c3a9d18af4e57088b01`, Paseo CLI `0.17.5`), identical to the PaaS image source. Do not edit the
-runtime tree by hand; replace it from the same immutable archive and lock.
+Agent Connect [v0.3.2](https://github.com/WOOWTECH/opendesign-paseo-plugin/releases/tag/v0.3.2), tagged commit
+`b49e27deb69b7c953c5867a4de91dd7f49310a93`, Paseo CLI `0.17.5`.
 
-| Here | There |
-|---|---|
-| `runtime/` | `open-design/paseo-runtime/` of the PaaS build repository (`@woowtech/opendesign-cli-image` 0.3.1, see `runtime/SOURCE.json`) |
-| `legal/` | `image/paseo-legal/` (Apache-2.0 text for the `@getpaseo/*` packages built into the image) |
-| `paseo-launch.py` | `chart/files/paseo-launch.py` (the supervisor the chart puts in front of the daemon) |
-
-`SOURCE.sha256` lists every copied file; `tests/lint-repo.sh` checks it. To update, copy the same paths from a
-newer commit, then regenerate it with `(cd paseo && find legal runtime paseo-launch.py -type f | sort | xargs sha256sum) > paseo/SOURCE.sha256`.
+`runtime/` contains the npm archive contents and the separate root lockfile from the same release.
+`runtime/SOURCE.json` records the repository, commit, release asset SHA-256 and file hashes.
+`legal/` and `paseo-launch.py` remain unchanged from the previous PaaS import.
+`SOURCE.sha256` covers all three. See [the update procedure](../docs/agent-connect-upgrade.md).

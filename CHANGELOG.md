@@ -1,5 +1,24 @@
 # Changelog
 
+## 4.6.0 — 2026-12-17
+
+- **Agent Connect 0.3.2.** Sign in to Claude Code or Codex from the two CLI cards on
+  `/paseo/setup/`. Confirm before replacing an existing workspace login. The bridge still
+  requires Basic authentication and an allowed HTTPS origin. It remains off by default.
+- Both npm locks use `cross-spawn` 7.1.2. Paseo stays at 0.17.5, with a new managed runtime
+  revision `0.17.5-r2-17794edecfc3`. The separate 4.6.0 tag keeps the previous image available
+  for rollback. Full smoke checks all three running image IDs, the bundled launcher, runtime
+  and, when enabled, the two setup assets served through nginx.
+- Use the plugin drawer in portrait and landscape on phones. Keep the terminal within the
+  viewport and give sign-in, MCP and Omnigent fields and controls room on narrow screens.
+- Core remains pinned to `20261215.0913`. See [upgrade checks](docs/agent-connect-upgrade.md).
+
+## 4.5.1 — 2026-12-16
+
+- Align the four plugin sidebars and give Omnigent a theme-aware settings card. Keep the original account controls.
+- Distinguish Agent Connect sign-in requests, confirmed access, unavailable tools and pending checks with text and color.
+- Show ttyd connection state. Copy a selection or the visible screen, clear the local view and scrollback, or expand the terminal. The toolbar sends no shell commands.
+
 ## 4.5.0 — 2026-12-15
 
 - **Shared plugin sidebar.** Switch between Terminal, MCP administration, Agent Connect and

@@ -18,6 +18,10 @@ jobs:
 
       - name: Credentials, compose removal (D1), READMEs, VERSION parity, auth boundary
         run: tests/lint-repo.sh
+      - name: Agent Connect release, locks and upgrade checks
+        run: |
+          python3 -B tests/agent-connect.py
+          node tests/agent-login.mjs
       - name: Credential boundary of nginx
         run: tests/nginx-auth.sh
       - name: BYOK settings and agent response contract

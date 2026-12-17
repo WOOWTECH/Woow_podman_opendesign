@@ -107,7 +107,16 @@ Agent Connect 的兩個項目會在背景重新執行 `scripts/install.sh`，同
 
 ## 登入 agent
 
-登入資料存在資料 volume，重啟和升級後都還在。請從網頁終端 `/console/` 登入（與 UI 相同的帳密；它是真正的 shell，請謹慎保管密碼），或從主機登入：
+[啟用 Agent Connect](#paseo-與-omnigent) 後，開啟 **Agent Connect → CLI 帳號登入**
+（`/paseo/setup/`）。即使 Paseo 服務尚未啟動，也能登入。
+
+- **Claude Code** 按「登入 Claude Code」，前往官方頁面授權。若官方顯示授權碼，回到此頁貼上完整代碼並送出。
+- **Codex CLI** 按「使用 ChatGPT 登入」，複製裝置碼，到 ChatGPT 官方頁面輸入並授權，再回來查看進度。
+
+登入設定由整個工作區共用。確定要更換帳號時才按「確認重新登入」。請勿分享登入連結或代碼。
+「收起」會隱藏畫面上的資訊，「取消登入」會停止等候。登入後請另行確認模型是否可用。
+
+登入資料在資料卷內，重啟和升級後仍會保留。也可以從網頁終端 `/console/` 登入，或在主機執行以下指令。
 
 ```bash
 podman exec -it open-design bash
@@ -120,7 +129,7 @@ BYOK 模型在 OpenDesign 的 **Settings → API providers** 設定。備份內�
 
 ### 切換 BYOK 執行引擎
 
-Podman 4.5.0 使用核心映像 `20261215.0913`（[固定的 digest](Dockerfile.full)）。
+Podman 4.6.0 使用核心映像 `20261215.0913`（[固定的 digest](Dockerfile.full)）。
 
 切換前須先升級至同時支援兩種 BYOK 引擎的核心映像。原版 4.3.1 的 BYOK 只支援 OpenCode。
 升級後，舊 env 檔若沒有這個設定，會沿用映像預設的 Pi。API 的 agent ID 維持 `byok-opencode`，
@@ -141,6 +150,9 @@ scripts/install.sh --no-build --set OD_BYOK_RUNTIME=pi        # 準備好後再�
 （`/paseo/setup/`）和 Omnigent 設定（`/settings/omnigent`）。停用 Paseo 時，側邊欄會停用
 該連結。直接開啟設定頁時，有無尾斜線都會回傳 503。瀏覽器會顯示側邊欄和返回工作區的連結，
 純文字用戶端會收到原本的啟用說明。
+
+手機直向或橫向時，點按外掛名稱即可開啟選單。從 Terminal 切換到其他外掛會另開分頁，保留終端連線。
+工具列可複製選取內容或目前畫面、清除本機畫面與回捲紀錄，以及切換全螢幕或展開至視窗大小。
 
 nginx 會在 OpenDesign 單頁應用程式的各個入口載入共用導覽，支援站內切換。專案預覽和原始檔案不會注入腳本。
 使用 Omnigent 時，外層反向代理須保留瀏覽器送出的 Host，並將實際使用的完整來源網址（含非預設連接埠）
@@ -170,13 +182,13 @@ scripts/install.sh --set WOOW_OD_PASEO=on --set OPENDESIGN_PASEO_ORIGIN=https://
   --set OD_ALLOWED_ORIGINS=http://127.0.0.1:7456,http://localhost:7456,https://od.example.com
 ```
 
-接著在 OpenDesign 打開 Paseo 卡片（或 `https://od.example.com/paseo/setup/`），在那裡登入 agent 並配對
+接著在 OpenDesign 打開 Agent Connect 卡片（或 `https://od.example.com/paseo/setup/`），在那裡登入 agent 並配對
 App。沒有同時列在 `OD_ALLOWED_ORIGINS` 的 `https://` 網址，或 `WOOW_OD_AUTH=off` 時，`install.sh` 會拒絕
 `on`。bridge 在 daemon 旁邊執行，不帶 API token，監聽 loopback 的 7460，前面是和 UI 相同的登入。它的狀態
 與配對資料在資料 volume 裡，所以備份會包含它們。需要對外連到你所選用戶端目標的 relay（`relay.paseo.sh`、
 `relay.woowtech.io` 或 `relay.apporo.ai`）的 HTTPS。
 
-Paseo 卡片現在是 **Agent Connect**。在它的設定頁選擇要配對的用戶端：官方 Paseo App 或網頁版（`app.paseo.sh`）、
+在 **Agent Connect** 設定頁選擇要配對的用戶端，包括官方 Paseo App 或網頁版（`app.paseo.sh`）、
 woowtech smart（`smart.woowtech.io`）或 apporo smart（`smart.apporo.ai`），再從該 App 配對。每個目標有自己的
 relay 與主機品牌，不要把某個目標的連結貼進另一個 App。選擇目標只會儲存選擇：要停止再啟動服務才會生效，待套用
 期間設定頁不會產生連結。Claude Code、Codex、Pi 與 OpenCode 都能在 App 裡使用。同一段對話可以在該 agent 的
@@ -211,8 +223,9 @@ scripts/upgrade.sh
 ```
 
 升級會先備份資料，為單元與受管理的 nginx 檔案建立快照，再執行 `install.sh` 和完整的 smoke 測試。
-4.5.0 會將兩個導覽檔案安裝到 `~/.config/open-design/`，由 nginx 唯讀掛載。測試會比對檔案內容。
-失敗時放回原本的單元與檔案，也就回到
+Agent Connect 0.3.2 保持 Paseo 0.17.5，映像內建的 runtime 修訂號已改成 `0.17.5-r2-17794edecfc3`。
+即使設定頁顯示相同的 Paseo 版本，也要使用新版映像。測試會核對三個容器的映像、內建 runtime 與 nginx
+實際送出的檔案。詳見[升級驗證](docs/agent-connect-upgrade.md)。失敗時放回原本的單元與檔案，也就回到
 先前的映像 tag（每個 VERSION 都有自己的 tag，所以舊映像仍在）。daemon 會把 `app.sqlite` 向前遷移，
 若要跨資料格式回復，還需要用 `scripts/restore.sh` 還原升級前的封存檔。
 
