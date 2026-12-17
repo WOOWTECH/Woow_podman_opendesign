@@ -159,7 +159,13 @@ def check(page, path):
             login(page, provider)
         reauth(page)
     if path == '/console/':
-        expect(page.locator('#od-terminal-tools button')).to_have_count(3)
+        tools = page.locator('#od-terminal-tools')
+        expect(tools.locator('button')).to_have_count(3)
+        page.evaluate('() => { document.documentElement.requestFullscreen = async () => { throw new Error("embedded") } }')
+        tools.get_by_role('button', name='全螢幕', exact=True).tap()
+        expect(menu).to_be_hidden()
+        tools.get_by_role('button', name='退出全螢幕', exact=True).tap()
+        expect(menu).to_be_visible()
         assert page.locator('#terminal-container').evaluate('e => e.getBoundingClientRect().bottom <= innerHeight')
     if path == '/mcp-admin/access':
         expect(page.locator('.shell nav a')).to_have_count(4)

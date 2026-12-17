@@ -704,7 +704,7 @@ body[data-od-plugin="terminal"] #terminal-container .terminal {
   box-sizing: border-box; height: 100%; padding: 10px; border-radius: 8px; background: #000; overflow: hidden;
 }
 body[data-od-plugin="terminal"][data-od-expanded] { padding: 0; }
-body[data-od-expanded] > :is(#od-plugin-shell,#od-home) { display: none; }
+body[data-od-plugin="terminal"][data-od-expanded] > :is(#od-plugin-shell,#od-home) { display: none; }
 body[data-od-expanded] #od-terminal-tools { padding: 6px 10px; border: none; }
 body[data-od-plugin="terminal"][data-od-expanded] #terminal-container { padding: 0; border: none; border-radius: 0; }
 @media (max-width: 990px) {
