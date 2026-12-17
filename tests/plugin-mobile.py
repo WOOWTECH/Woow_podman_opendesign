@@ -48,6 +48,10 @@ def intercept(route):
     if not req.url.startswith(ORIGIN + '/'):
         errors.append('unexpected external request')
         return route.abort()
+    # The standalone screens reference the host's existing font and agent icons.
+    if path in ('/fonts/AlbertSans-VariableFont_wght.ttf', '/agent-icons/claude.svg',
+                '/agent-icons/codex.svg', '/agent-icons/pi.svg'):
+        return route.fulfill(status=404, body='')
     if path in PAGES:
         return route.fulfill(content_type='text/html; charset=utf-8', body=PAGES[path].replace('</head>', HEAD))
     if path in ASSETS:
@@ -94,7 +98,10 @@ def login(page, provider):
     button = page.locator('#login-' + provider)
     touch_size(button)
     button.tap()
-    expect(page.locator('#login-panel')).to_be_visible()
+    panel = page.locator('#login-panel')
+    expect(panel).to_be_visible()
+    panel.evaluate('e => e.scrollIntoView({block:"center"})')
+    assert page.locator('main').bounding_box()['y'] == 130, 'sign-in must scroll inside Settings'
     assert posts == [('login', provider, 'start', None)], 'wrong or duplicate sign-in request'
     expect(page.locator('#provider')).to_have_value(provider)
     expect(page.locator('#login-link')).to_be_visible()
@@ -106,6 +113,7 @@ def login(page, provider):
         expect(page.locator('#login-code')).to_be_hidden()
         expect(page.locator('#login-copy')).to_be_hidden()
         expect(page.locator('#login-code-input')).to_be_visible()
+        expect(page.locator('#login-code-input')).to_have_css('background-color', 'rgb(240, 240, 240)')
         expect(page.locator('#login-code-input')).to_have_css('font-size', '16px')
     else:
         expect(page.locator('#login-code-input')).to_be_hidden()
@@ -155,10 +163,17 @@ def check(page, path):
             login(page, provider)
         reauth(page)
     if path == '/console/':
-        expect(page.locator('#od-terminal-tools button')).to_have_count(3)
+        tools = page.locator('#od-terminal-tools')
+        expect(tools.locator('button')).to_have_count(3)
+        page.evaluate('() => { document.documentElement.requestFullscreen = async () => { throw new Error("embedded") } }')
+        tools.get_by_role('button', name='全螢幕', exact=True).tap()
+        expect(menu).to_be_hidden()
+        tools.get_by_role('button', name='退出全螢幕', exact=True).tap()
+        expect(menu).to_be_visible()
         assert page.locator('#terminal-container').evaluate('e => e.getBoundingClientRect().bottom <= innerHeight')
     if path == '/mcp-admin/access':
         expect(page.locator('.shell nav a')).to_have_count(4)
+        assert len(set(page.locator('.shell nav a').evaluate_all('(links) => links.map(a => a.offsetTop)'))) == 1
         for link in page.locator('.shell nav a').all():
             touch_size(link)
     if path == '/settings/omnigent':

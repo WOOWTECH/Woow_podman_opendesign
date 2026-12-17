@@ -139,7 +139,7 @@ like passwords.
 
 ### Switch the BYOK runtime
 
-Podman 4.6.0 uses core `20261215.0913` ([pinned digest](Dockerfile.full)).
+Podman 4.6.1 uses core `20261215.0913` ([pinned digest](Dockerfile.full)).
 
 The Pi rollout requires a core with BYOK support for both engines. The original 4.3.1 image only
 supports OpenCode for BYOK. After upgrading, hosts with older env files inherit Pi from the image.

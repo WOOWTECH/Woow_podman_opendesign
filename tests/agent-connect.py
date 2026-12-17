@@ -61,10 +61,10 @@ class AgentConnect(unittest.TestCase):
 
     def test_version_plan(self):
         planned = sync.version_plan()
-        self.assertEqual(planned['VERSION'], b'4.6.0\n')
-        self.assertIn(b'ARG BUILD_VERSION=4.6.0\n', planned['Dockerfile.full'])
+        self.assertEqual(planned['VERSION'], b'4.6.1\n')
+        self.assertIn(b'ARG BUILD_VERSION=4.6.1\n', planned['Dockerfile.full'])
         for unit in ('open-design', 'open-design-terminal', 'open-design-mcp'):
-            self.assertIn(b'Image=localhost/woow-open-design:4.6.0\n', planned['quadlet/' + unit + '.container'])
+            self.assertIn(b'Image=localhost/woow-open-design:4.6.1\n', planned['quadlet/' + unit + '.container'])
 
     def test_cannot_reuse_old_revision(self):
         with self.assertRaisesRegex(ValueError, 'revision'):
