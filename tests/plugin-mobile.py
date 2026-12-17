@@ -98,7 +98,10 @@ def login(page, provider):
     button = page.locator('#login-' + provider)
     touch_size(button)
     button.tap()
-    expect(page.locator('#login-panel')).to_be_visible()
+    panel = page.locator('#login-panel')
+    expect(panel).to_be_visible()
+    panel.evaluate('e => e.scrollIntoView({block:"center"})')
+    assert page.locator('main').bounding_box()['y'] == 130, 'sign-in must scroll inside Settings'
     assert posts == [('login', provider, 'start', None)], 'wrong or duplicate sign-in request'
     expect(page.locator('#provider')).to_have_value(provider)
     expect(page.locator('#login-link')).to_be_visible()
@@ -110,6 +113,7 @@ def login(page, provider):
         expect(page.locator('#login-code')).to_be_hidden()
         expect(page.locator('#login-copy')).to_be_hidden()
         expect(page.locator('#login-code-input')).to_be_visible()
+        expect(page.locator('#login-code-input')).to_have_css('background-color', 'rgb(240, 240, 240)')
         expect(page.locator('#login-code-input')).to_have_css('font-size', '16px')
     else:
         expect(page.locator('#login-code-input')).to_be_hidden()

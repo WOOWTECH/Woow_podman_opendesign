@@ -70,7 +70,7 @@ body[data-od-plugin] > #od-plugin-shell {
 
 /* Standalone pages mirror .settings-content and its centered sections. */
 body[data-od-plugin="paseo"] main, body[data-od-plugin="mcp"] #app {
-  box-sizing: border-box; height: 100%; width: 100%; max-width: none; margin: 0; padding: 32px 24px 24px;
+  position: relative; box-sizing: border-box; height: 100%; width: 100%; max-width: none; margin: 0; padding: 32px 24px 24px;
   overflow: auto; scrollbar-width: none; scroll-padding: 16px;
   border: 1px solid var(--od-soft); border-radius: 12px; background: var(--od-edge);
 }
@@ -318,7 +318,7 @@ body[data-od-plugin="paseo"] #login-code {
   letter-spacing: .06em;
   overflow-wrap: anywhere;
 }
-body[data-od-plugin="paseo"] #login-code-input { font: 16px/1.4 ui-monospace, monospace; }
+body[data-od-plugin="paseo"] #login-code-input { background: var(--od-field); font: 16px/1.4 ui-monospace, monospace; }
 body[data-od-plugin="paseo"] #copy-feedback { font-size: 12px; color: var(--od-muted); }
 
 /* Align label starts across the provider list. Unknown account states keep
