@@ -71,17 +71,8 @@ if podman exec "$container" touch /agent-connect-root-must-be-read-only 2>/dev/n
   exit 1
 fi
 
-podman exec "$container" node --input-type=module -e '
-  import {readFile} from "node:fs/promises";
-  import {verifyBundledInstallation} from "/opt/opendesign-paseo/host/standalone.mjs";
-  import {runtimeReady} from "/opt/opendesign-paseo/vendor/pi-paseo/src/runtime-layout.mjs";
-  const launcher="/app/plugins/_official/woow/woow-paseo";
-  const manifest=JSON.parse(await readFile(`${launcher}/open-design.json`, "utf8"));
-  const pkg=JSON.parse(await readFile("/opt/opendesign-paseo/package.json", "utf8"));
-  if(manifest.title!=="Agent Connect"||manifest.version!==pkg.version)process.exit(1);
-  if(!verifyBundledInstallation(launcher,"/opt/opendesign-paseo"))process.exit(1);
-  if(!runtimeReady({runtimeDir:"/opt/opendesign-paseo/managed-runtime"}))process.exit(1);
-'
+source_hash=$(sha256sum "$REPO/paseo/runtime/SOURCE.json")
+podman exec -i "$container" node --input-type=module - "${source_hash%% *}" <"$REPO/tests/check-agent-connect.mjs"
 
 # podman stop sends SIGTERM through tini to the product supervisor. A successful
 # stop and a stopped state prove the normal lifecycle path; the trap owns cleanup.

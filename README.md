@@ -112,9 +112,20 @@ Rotate both with `scripts/install.sh --rotate-token`.
 
 ## Sign in to the agents
 
-The login files live in the data volume, so they survive restarts and upgrades. Log in from the web
-terminal at `/console/` (the same sign-in as the UI; it is a real shell, so treat that password
-accordingly), or from the host:
+With [Agent Connect enabled](#paseo-and-omnigent), open **Agent Connect → CLI 帳號登入**
+at `/paseo/setup/`. These workspace-wide logins work even while the Paseo service is stopped.
+
+- **Claude Code** opens the official authorization page. If Claude displays a code, paste it
+  into the Claude field in Agent Connect and submit it.
+- **Codex CLI** displays a device code. Copy it and enter it on the official ChatGPT page.
+  Return to Agent Connect to check progress.
+
+Only confirm reauthentication if you intend to replace the account for everyone in this
+workspace. Keep codes and links private. **收起** hides the panel. **取消登入** cancels the flow.
+After signing in, verify model access separately.
+
+The login files live in the data volume and survive restarts and upgrades. You can also use
+the web terminal at `/console/` or run these commands on the host.
 
 ```bash
 podman exec -it open-design bash
@@ -128,7 +139,7 @@ like passwords.
 
 ### Switch the BYOK runtime
 
-Podman 4.5.1 uses core `20261215.0913` ([pinned digest](Dockerfile.full)).
+Podman 4.6.0 uses core `20261215.0913` ([pinned digest](Dockerfile.full)).
 
 The Pi rollout requires a core with BYOK support for both engines. The original 4.3.1 image only
 supports OpenCode for BYOK. After upgrading, hosts with older env files inherit Pi from the image.
@@ -151,6 +162,10 @@ Switch between Terminal (`/console/`), MCP administration (`/mcp-admin/` and its
 Agent Connect (`/paseo/setup/`) and Omnigent (`/settings/omnigent`). When Paseo is off its
 link is disabled. Both setup URLs still return 503. Browsers get a link back to the workspace,
 and plain-text clients get the setup instructions.
+
+On phones, tap the plugin name to open the drawer. Terminal opens other tools in new tabs
+to keep the shell connected. Copy copies the selection or the visible screen. Clear removes
+the local view and scrollback. Fullscreen also works as an expanded view in the browser.
 
 nginx loads the shared assets on the OpenDesign app shell so settings can open without a page
 reload. Project previews and raw files are excluded. For Omnigent, keep the browser's public
@@ -184,15 +199,14 @@ scripts/install.sh --set WOOW_OD_PASEO=on --set OPENDESIGN_PASEO_ORIGIN=https://
   --set OD_ALLOWED_ORIGINS=http://127.0.0.1:7456,http://localhost:7456,https://od.example.com
 ```
 
-Then open the Paseo card in OpenDesign (or `https://od.example.com/paseo/setup/`), sign in to the
+Then open the Agent Connect card in OpenDesign (or `https://od.example.com/paseo/setup/`), sign in to the
 agents there and pair the app. `install.sh` refuses `on` without an `https://` origin that is also in
 `OD_ALLOWED_ORIGINS`, and with `WOOW_OD_AUTH=off`. The bridge runs beside the daemon without the API
 token, on loopback port 7460, behind the UI's sign-in. Its state and the pairing live in the data
 volume, so a backup contains them. It needs outbound HTTPS to the relay of the client target you choose
 (`relay.paseo.sh`, `relay.woowtech.io` or `relay.apporo.ai`).
 
-The Paseo card is now **Agent Connect**. On its setup page choose the client you will pair: the official
-Paseo app or web app (`app.paseo.sh`), woowtech smart (`smart.woowtech.io`) or apporo smart
+On the **Agent Connect** setup page choose the official Paseo app or web app (`app.paseo.sh`), woowtech smart (`smart.woowtech.io`) or apporo smart
 (`smart.apporo.ai`), then pair from that app. Each target has its own relay and host brand, so never paste
 a link made for one target into another app. Choosing a target only stores the choice: stop and start the
 service to apply it, and the page creates no link while a change is pending. Claude Code, Codex, Pi and
@@ -230,8 +244,10 @@ scripts/upgrade.sh
 ```
 
 The upgrade backs up data, snapshots the units and managed nginx files, then runs `install.sh`
-and the full smoke test. Version 4.5.0 adds two read-only nginx mounts under
-`~/.config/open-design/`. The smoke test checks both files against this checkout. On failure the
+and the full smoke test. Agent Connect 0.3.2 keeps Paseo 0.17.5 and changes the baked runtime
+to `0.17.5-r2-17794edecfc3`. Use the new image tag even if the displayed Paseo version matches.
+Smoke checks the three application containers, the bundled runtime and the assets served by nginx.
+See [release and upgrade checks](docs/agent-connect-upgrade.md). On failure the
 previous units come back, and with them the previous image tag, which is still on the host because
 every VERSION builds its own tag. The daemon migrates `app.sqlite` forward, so a rollback across a
 data-format change also needs `scripts/restore.sh` with the pre-upgrade archive.

@@ -263,6 +263,24 @@ else
 fi
 if podman exec open-design omnigent --version >/dev/null 2>&1; then pass "A16 omnigent runs in the container"; else fail "A16 omnigent does not run in the container"; fi
 
+# After upgrade all three services must use the new local image. Verify the
+# baked Agent Connect files and runtime even when the bridge is switched off.
+image_id=$(podman image inspect --format '{{.Id}}' "$OD_IMAGE" 2>/dev/null || true)
+for c in open-design open-design-mcp open-design-terminal; do
+  running_id=$(podman inspect --format '{{.Image}}' "$c" 2>/dev/null || true)
+  if [[ -n $image_id && ${running_id#sha256:} == "${image_id#sha256:}" ]]; then
+    pass "A17 $c uses the image for $OD_VERSION"
+  else
+    fail "A17 $c image does not match $OD_VERSION"
+  fi
+done
+source_hash=$(sha256sum "$REPO/paseo/runtime/SOURCE.json")
+if podman exec -i open-design node --input-type=module - "${source_hash%% *}" <"$REPO/tests/check-agent-connect.mjs"; then
+  pass "A17 Agent Connect launcher, package and baked runtime match the release"
+else
+  fail "A17 Agent Connect source, dependencies or managed runtime differ from the release"
+fi
+
 # A17 Paseo: off answers "Paseo is off"; on is behind the sign-in, refuses a foreign Origin on a
 # change, and keeps the bridge's own /healthz private
 if [[ $paseo == on ]]; then
@@ -272,6 +290,14 @@ if [[ $paseo == on ]]; then
   fi
   plugin_page A17 /paseo/setup/
   plugin_page A17 /paseo/setup
+  for asset in setup.js setup.css; do
+    if curl -fs -m 15 -o "$TMP/asset" -K "$TMP/curlrc" "$url/paseo/assets/$asset" &&
+       cmp -s "$TMP/asset" "$REPO/paseo/runtime/ui/$asset"; then
+      pass "A17 Agent Connect $asset matches the release"
+    else
+      fail "A17 Agent Connect $asset missing or stale"
+    fi
+  done
   code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 -K "$TMP/curlrc" -X POST -H 'Origin: https://evil.example' -H 'Content-Type: application/json' --data '{}' "$url/api/paseo-bridge" || true)
   if [[ $code == 403 ]]; then pass "A17 a foreign Origin cannot change Paseo"; else fail "A17 a foreign Origin got $code from /api/paseo-bridge"; fi
   if curl -s -m 15 -K "$TMP/curlrc" "$url/healthz" | grep -q opendesign-paseo; then

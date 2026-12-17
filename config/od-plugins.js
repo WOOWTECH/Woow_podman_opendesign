@@ -93,9 +93,9 @@
   // ttyd ships without a viewport on some builds. Otherwise a phone uses a
   // desktop-width layout and scales down the terminal, controls and drawer.
   if (active === 'terminal' && !document.head.querySelector('meta[name="viewport" i]')) {
-    document.head.append(tag('meta', {name:'viewport', content:'width=device-width, initial-scale=1'}));
+    document.head.append(tag('meta', {name:'viewport', content:'width=device-width, initial-scale=1, interactive-widget=resizes-content'}));
   }
-  const small = matchMedia('(max-width: 800px)');
+  const small = matchMedia('(max-width: 800px), (max-width: 960px) and (max-height: 500px)');
   function layout() {
     if (small.matches) {
       holder.replaceChildren(opener);
@@ -128,7 +128,7 @@
       ['已確認帳號授權', 'verified'], ['需要官方登入', 'login'],
       ['目前無法使用', 'unavailable'], ['工具可用；帳號授權待確認', 'pending'],
     ]);
-    for (const badge of document.querySelectorAll('.provider-list li > span[id^="provider-"]')) {
+    for (const badge of document.querySelectorAll('.provider-list :is(#provider-claude,#provider-codex,#provider-pi)')) {
       const update = () => { badge.dataset.odAccount = tones.get(badge.textContent.trim()) || 'unknown'; };
       update();
       new MutationObserver(update).observe(badge, {childList:true, characterData:true, subtree:true});
