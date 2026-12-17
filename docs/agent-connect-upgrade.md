@@ -1,8 +1,8 @@
-# Agent Connect on Podman 4.6.0
+# Agent Connect on Podman 4.6.1
 
 Use `scripts/upgrade.sh` for an existing installation. Finish active runs first. The installer
 reuses images with an existing tag. This feature release therefore moves the daemon, MCP and
-Terminal together from 4.5.x to 4.6.0. Keep the old image and pre-upgrade backup until verification
+Terminal together from 4.5.x or 4.6.0 to 4.6.1. Keep the old image and pre-upgrade backup until verification
 is complete. The package change needs no manual changes to the data volume or provider homes.
 
 | Component | Before | After |
@@ -39,7 +39,7 @@ tests/migrate-model.sh
 
 Preview verifies the reviewed tag, archive, checksums, provenance and lock versions offline.
 Apply updates a clean `paseo/` from the 4.5.1 checkout and aligns the local version references.
-Repeating it on 4.6.0 compares every imported file with the release. The offline check works
+Repeating it on 4.6.1 compares every imported file with the release. The offline check works
 without the asset directory. The mobile test needs Python Playwright with Chromium already
 installed. It intercepts browser requests, exercises the bundled sign-in UI and MCP sources,
 and uses small fixtures for ttyd and Omnigent. The login test substitutes the CLI processes

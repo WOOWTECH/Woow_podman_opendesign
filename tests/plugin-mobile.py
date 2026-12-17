@@ -48,6 +48,10 @@ def intercept(route):
     if not req.url.startswith(ORIGIN + '/'):
         errors.append('unexpected external request')
         return route.abort()
+    # The standalone screens reference the host's existing font and agent icons.
+    if path in ('/fonts/AlbertSans-VariableFont_wght.ttf', '/agent-icons/claude.svg',
+                '/agent-icons/codex.svg', '/agent-icons/pi.svg'):
+        return route.fulfill(status=404, body='')
     if path in PAGES:
         return route.fulfill(content_type='text/html; charset=utf-8', body=PAGES[path].replace('</head>', HEAD))
     if path in ASSETS:
@@ -159,6 +163,7 @@ def check(page, path):
         assert page.locator('#terminal-container').evaluate('e => e.getBoundingClientRect().bottom <= innerHeight')
     if path == '/mcp-admin/access':
         expect(page.locator('.shell nav a')).to_have_count(4)
+        assert len(set(page.locator('.shell nav a').evaluate_all('(links) => links.map(a => a.offsetTop)'))) == 1
         for link in page.locator('.shell nav a').all():
             touch_size(link)
     if path == '/settings/omnigent':

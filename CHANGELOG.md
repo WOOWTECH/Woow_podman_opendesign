@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.6.1 — 2026-12-17
+
+- Match the OpenDesign Settings sidebar, content width, field labels and selectors. Keep the host navigation in Omnigent and place the Terminal controls above the console.
+- Use segmented MCP navigation and consistent agent icons and sign-in rows. Retain the mobile drawer, authentication flows and stored settings. No data migration or change to the Agent Connect runtime.
+
 ## 4.6.0 — 2026-12-17
 
 - **Agent Connect 0.3.2.** Sign in to Claude Code or Codex from the two CLI cards on

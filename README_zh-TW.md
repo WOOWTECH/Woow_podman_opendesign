@@ -129,7 +129,7 @@ BYOK 模型在 OpenDesign 的 **Settings → API providers** 設定。備份內�
 
 ### 切換 BYOK 執行引擎
 
-Podman 4.6.0 使用核心映像 `20261215.0913`（[固定的 digest](Dockerfile.full)）。
+Podman 4.6.1 使用核心映像 `20261215.0913`（[固定的 digest](Dockerfile.full)）。
 
 切換前須先升級至同時支援兩種 BYOK 引擎的核心映像。原版 4.3.1 的 BYOK 只支援 OpenCode。
 升級後，舊 env 檔若沒有這個設定，會沿用映像預設的 Pi。API 的 agent ID 維持 `byok-opencode`，
